@@ -1,0 +1,25 @@
+name: Update QuickJS-NG
+
+on:
+  schedule:
+    - cron: 0 6 * * *
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+          token: ${{ secrets.GH_TOKEN }}
+
+      - name: Open a PR if libregexp changed upstream
+        run: scripts/update-quickjs.sh
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
