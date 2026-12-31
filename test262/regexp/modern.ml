@@ -22,6 +22,12 @@ let unicode_property_of_strings () =
   assert_bool (RegExp.test re "🇫🇷") true;
   assert_bool (RegExp.test re "🇫") false
 
+let unicode_set_string_literals () =
+  let re = regexp_compile "^[\\q{abc|def|x}--\\q{def}]$" ~flags:"v" in
+  assert_bool (RegExp.test re "abc") true;
+  assert_bool (RegExp.test re "x") true;
+  assert_bool (RegExp.test re "def") false
+
 let duplicate_named_groups () =
   let re = regexp_compile "^(?:(?<x>a)|(?<x>b))(?<y>c)$" ~flags:"d" in
   let result_a =
@@ -69,6 +75,7 @@ let tests =
     test "scoped modifiers" modifiers;
     test "unicode set subtraction" unicode_set_subtraction;
     test "unicode property of strings" unicode_property_of_strings;
+    test "unicode set string literals" unicode_set_string_literals;
     test "duplicate named groups" duplicate_named_groups;
     test "same-scope duplicate named groups rejected"
       duplicate_named_groups_same_scope_rejected;
