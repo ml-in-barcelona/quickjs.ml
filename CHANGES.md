@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update QuickJS-NG to `6ec2310`: regexp class strings (`\q{...}`) are hashed with a random per-thread key, and escaped reserved punctuators are accepted inside `\q{...}`
+
 ## 0.6.2
 
 - Add Windows support: the regexp timeout clock uses QuickJS's portable `js__hrtime_ns` instead of `clock_gettime`, which did not link on Windows

@@ -2,10 +2,10 @@
  * Shim functions for OCaml ctypes bindings.
  *
  * Provides:
- * - The three embedder callbacks libregexp requires (stack overflow check,
- *   timeout check, allocator).
- * - Wrappers around lre_compile/lre_exec that arm the stack guard and
- *   (for exec) an optional wall-clock deadline.
+ * - The four embedder callbacks libregexp requires (stack overflow check,
+ *   timeout check, allocator, hash key).
+ * - Wrappers around lre_compile/lre_exec that arm the stack guard, seed the
+ *   hash key (for compile) and set an optional wall-clock deadline (for exec).
  * - Small helpers to work around things ctypes cannot express (const
  *   qualifiers, pointer-offset arithmetic across the FFI boundary).
  */
@@ -86,6 +86,24 @@ int lre_check_timeout(void *opaque)
     return lre_now_ms() > *(const double *)opaque;
 }
 
+static LRE_THREAD_LOCAL uint64_t lre_hash_key_words[WYHASH_KEY_WORDS];
+static LRE_THREAD_LOCAL bool lre_hash_key_seeded = false;
+
+static bool lre_hash_key_seed(void)
+{
+    if (!lre_hash_key_seeded)
+        lre_hash_key_seeded =
+            js__random_bytes(lre_hash_key_words,
+                             sizeof(lre_hash_key_words)) == 0;
+    return lre_hash_key_seeded;
+}
+
+const uint64_t *lre_hash_key(void *opaque)
+{
+    (void)opaque;
+    return lre_hash_key_words;
+}
+
 /* ===========================================================================
    libregexp wrappers
    =========================================================================== */
@@ -94,6 +112,11 @@ uint8_t *lre_compile_shim(int *plen, char *error_msg, int error_msg_size,
                           const char *buf, size_t buf_len, int re_flags,
                           void *opaque)
 {
+    if (!lre_hash_key_seed()) {
+        *plen = 0;
+        js__pstrcpy(error_msg, error_msg_size, "no entropy source");
+        return NULL;
+    }
     lre_stack_guard_arm();
     return lre_compile(plen, error_msg, error_msg_size, buf, buf_len,
                        re_flags, opaque);
